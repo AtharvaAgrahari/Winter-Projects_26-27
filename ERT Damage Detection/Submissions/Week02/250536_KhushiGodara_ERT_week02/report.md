@@ -1,45 +1,43 @@
-# Week 1 Assignment Report
+## Q-A2
+- Intact (`kind == 0`): 60
+- Crack-like (`kind == 1`): 117
+- Moisture-like (`kind == 2`): 123
 
-## Part A: Physics
+A real experiment gives `dv` (with noise). We keep `dv_clean` (without noise) to study the physics without noise masking the signal.
 
-### A1
-In steady-state conduction with no internal sources or sinks, charge conservation gives $\nabla \cdot \mathbf{J} = 0$. Since the sides of the bar are insulated, current flows strictly along the $x$-axis ($\frac{dJ_x}{dx} = 0$), so $J = I/A$ is constant across both layers.
+## Q-A3
+Crack-like (lower conductivity) and moisture-like (higher conductivity) defects produce opposite-sign voltage shifts across the same electrode pairs.
 
-### A2
-* **Continuous:** Voltage ($\varphi$) and normal current density ($J$).
-* **Jumps:** Electric field ($E$).
-* **Ratio:** Since $J = \sigma_1 E_1 = \sigma_2 E_2$:
-  $$\frac{E_2}{E_1} = \frac{\sigma_1}{\sigma_2}$$
+## Q-B2
+- Median `peak` (`dist < 0.3`): 0.00390697
+- Median `peak` (`dist > 0.7`): 0.0517906
+- Ratio (outer / inner): 13.26 (lower than the lecture's ~20x single-defect example, showing the same trend that edge defects are sensed much more strongly than centre defects)
+- Damaged frames below `3 * noise_std`: 21 / 240
+- Distances: `[0.435, 0.133, 0.283, 0.335, 0.326, 0.231, 0.1, 0.236, 0.364, 0.319, 0.156, 0.231, 0.138, 0.247, 0.074, 0.197, 0.362, 0.159, 0.141, 0.104, 0.154]`
 
-## Part C: Fit and Explain
+## Q-C1
+- Baseline: 0.5454
+- Test error at smallest `lambda` (`1e-10`): 1.2665
+- Best test error: 0.5448 (`lambda = 1.00e+00`)
 
-### C1. Fit without offset (`offset=False`)
-* $\sigma_1 = 1.486292\text{ S/m}$, $\sigma_2 = 0.157297\text{ S/m}$, residual RMS $= 40.571\text{ mV}$ ($0.040571\text{ V}$).
-* ![Residuals without offset](figures/residuals_no_offset.png)
+Raw signed `dv` cannot beat the baseline because crack and moisture defects at the same location produce opposite-sign voltage changes, so a linear model cannot map both to the same `(x, y)`.
 
-### C2. Residual pattern analysis
-* **Not random noise:** Shows a tent-shaped systematic trend from $-18.50\text{ mV}$ (near $x = 0.0063\text{ m}$) up to $+34.70\text{ mV}$ at $x = d = 0.0505\text{ m}$, then down to $-90.62\text{ mV}$ (near $x = 0.0926\text{ m}$) because omitting $v_0$ forces the voltage profile to zero at $x = L$.
-* **Size vs. `noise_std`:** Residual RMS is $40.57\text{ mV}$, over $8\times$ larger than `noise_std` ($5.00\text{ mV}$ / $0.005\text{ V}$).
+## Q-C2
+- Smallest `lambda` (`1e-10`): train = 0.0000, test = 0.8115
+- Best `lambda` (`1.00e-02`): train = 0.2801, test = 0.2848
+- Largest `lambda` (`1e+02`): train = 0.5610, test = 0.5443
 
-### C3. Refit with offset (`offset=True`)
-* $\sigma_1 = 1.773787\text{ S/m}$, $\sigma_2 = 0.150728\text{ S/m}$, $v_0 = -0.109778\text{ V}$ ($-109.78\text{ mV}$), residual RMS $= 4.649\text{ mV}$ ($0.004649\text{ V}$).
-* ![Residuals with offset](figures/residuals_with_offset.png)
-* Residuals scatter randomly around $0\text{ mV}$ (between $-8.45\text{ mV}$ and $+7.57\text{ mV}$) with RMS ($4.65\text{ mV}$) closely matching `noise_std` ($5.00\text{ mV}$).
-* **Trusted model:** **Offset model (`offset=True`)**, because it removes the systematic DC offset bias and leaves only sensor noise.
+## Q-C3
+(a) At the smallest `lambda`, training error is `0.0000` because there are 208 unknowns per output for only 168 training frames, so the model memorizes the training data.
+(b) At the largest `lambda`, both curves approach the baseline error (`~0.5443` test, `~0.5610` train) because the penalty shrinks the weights toward zero, predicting near `(0, 0)`.
+(c) Left side (small `lambda`): overfitting. Right side (large `lambda`): underfitting.
 
-### C4. `scikit-learn` comparison & electric fields
-* `LinearRegression()` (default settings) matches **`offset=True`** ($\sigma_1 = 1.773787\text{ S/m}$, $\sigma_2 = 0.150728\text{ S/m}$, intercept $= -0.109778\text{ V}$) because `fit_intercept=True` is default.
-* From the offset fit: $E_1 = 5.637654\text{ V/m}$, $E_2 = 66.344593\text{ V/m}$.
+## Q-C4
+Prediction: edge defects (`dist > 0.6`) would be located more accurately than centre defects (`dist < 0.4`) due to higher boundary sensitivity.
+- Mean error (`dist < 0.4`, `n=22`): 0.1352
+- Mean error (`dist > 0.6`, `n=32`): 0.2870
+- Mean radius: predicted 0.3539 vs. true 0.5047
 
-## Part D: Predict, Then Check
+The result contradicted my prediction. Ridge shrinks predictions toward `(0, 0)` (mean radius 0.3539 vs. 0.5047), so centre defects land closer to the shrunk predictions while edge defects suffer larger errors.
 
-* **Prediction:** Doubling the probe noise will **double** the standard deviation of $\hat{\sigma}_1$ (factor of $2.0$), because linear least-squares parameter uncertainty scales linearly with $\sigma_{\text{noise}}$.
-* **Simulation results (500 trials on `250536_KhushiGodara` offset fit):**
-  * Standard deviation of $\hat{\sigma}_1$ at `1x` noise (`noise_std` $= 0.005\text{ V}$): **$0.032872\text{ S/m}$**
-  * Standard deviation of $\hat{\sigma}_1$ at `2x` noise ($0.010\text{ V}$): **$0.066593\text{ S/m}$**
-  * Observed ratio (`2x / 1x`): **$2.0258$**
-* **Comparison & takeaway:** The simulated ratio ($2.0258$) matches the predicted factor of $2$ within ~1.3%. The slight increase above $2.0$ comes from finite-sample variance across 500 Monte Carlo trials and the mild nonlinearity of taking the reciprocal $\hat{\sigma}_1 = 1/\hat{\rho}_1$ at larger noise levels.
-
-## Part E: AI Use
-* **How I used AI:** I used an AI assistant to explain the physics concepts in plain language, structure the functions in `week01.py`, set up the least-squares fitting and Monte Carlo simulation code, and format `predictions.md` and `report.md`.
-* **What I had to verify/change:** I checked my `.npz` file keys (`x` and `v` in lowercase) and verified the exact function names, signatures, and dictionary return format (`sigma1`, `sigma2`, `v0`) in `week01.py`.
+End of report.
